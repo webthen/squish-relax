@@ -1,0 +1,160 @@
+<view class="page {{dark ? 'theme-dark' : 'theme-light'}}">
+  <view class="viewer">
+    <!-- Custom Header cleanly left of WeChat capsule -->
+    <view
+      class="custom-nav"
+      style="padding-top: {{headerTopPx}}px; padding-right: {{headerRightPx}}px;"
+    >
+      <view class="custom-nav-inner" style="height: {{headerHeightPx}}px;">
+        <view class="nav-left">
+          <text class="nav-title">{{currentToyName}}</text>
+          <text class="nav-sub">{{currentToySubtitle}}</text>
+        </view>
+        <view class="nav-actions">
+          <view class="stat-pill">
+            <text class="stat-pill-text">今日 {{todayCount}}</text>
+          </view>
+          <view
+            class="nav-pill {{dark ? 'is-active' : ''}}"
+            bindtap="onToggleTheme"
+            aria-label="切换昼夜模式"
+          >
+            <image class="nav-pill-icon" src="{{dark ? icons.sun : icons.moon}}" mode="aspectFit" />
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Main Interactive Stage -->
+    <view class="playfield">
+      <!-- Friend Help or Self Stress Sticker Banner -->
+      <view wx:if="{{stressTag}}" class="sticker-bar {{stressDone ? 'is-done' : ''}}">
+        <view class="sticker-tape"></view>
+        <view class="sticker-body">
+          <view class="sticker-main">
+            <text class="sticker-badge">{{helperMode ? '好友求助' : '当前烦恼'}}</text>
+            <text class="sticker-text">{{stressTag}}</text>
+          </view>
+          <view class="sticker-progress-row">
+            <view class="sticker-track">
+              <view class="sticker-fill" style="width: {{stressProgressPct}}%;"></view>
+            </view>
+            <text class="sticker-count">{{stressDone ? '已捏碎!' : stressHits + '/' + stressTarget}}</text>
+          </view>
+        </view>
+        <view class="sticker-close" bindtap="onClearStressTag">
+          <text class="sticker-close-txt">×</text>
+        </view>
+      </view>
+
+      <!-- Breathing Exercise Status Pill -->
+      <view wx:if="{{breathingActive}}" class="breath-banner">
+        <text class="breath-phase">{{breathPhaseText}}</text>
+        <text class="breath-timer">{{breathRemainText}}</text>
+      </view>
+
+      <view id="stage" class="stage {{ready ? 'is-ready' : ''}}">
+        <canvas
+          id="scene"
+          type="webgl"
+          class="scene-canvas"
+          disable-scroll="{{true}}"
+          catchtouchstart="onTouchStart"
+          catchtouchmove="onTouchMove"
+          catchtouchend="onTouchEnd"
+          catchtouchcancel="onTouchCancel"
+        ></canvas>
+      </view>
+
+      <view class="stage-caption">
+        <text class="stage-caption-text">{{stageTip}}</text>
+      </view>
+    </view>
+
+    <!-- Bottom Toy Selector + Labeled Controls -->
+    <view class="bottom-dock">
+      <view class="toy-strip">
+        <view
+          wx:for="{{toys}}"
+          wx:key="id"
+          class="toy-item {{selectedToy === item.id ? 'is-selected' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onSelectToy"
+        >
+          <view class="toy-circle">
+            <image class="toy-img" src="{{item.swatch}}" mode="aspectFill" />
+            <view wx:if="{{selectedToy === item.id}}" class="check-badge">
+              <image class="check-img" src="{{icons.check}}" mode="aspectFit" />
+            </view>
+          </view>
+          <text class="toy-name">{{item.name}}</text>
+        </view>
+      </view>
+
+      <view class="tool-bar">
+        <view class="tool-action {{soundOn ? 'is-active' : ''}}" bindtap="onToggleSound">
+          <view class="tool-circle">
+            <image class="tool-circle-icon" src="{{soundOn ? icons.soundOn : icons.soundOff}}" mode="aspectFit" />
+          </view>
+          <text class="tool-label">{{soundOn ? '音效中' : 'ASMR'}}</text>
+        </view>
+
+        <view class="tool-action {{stressTag ? 'is-active' : ''}}" bindtap="onOpenTagModal">
+          <view class="tool-circle">
+            <image class="tool-circle-icon" src="{{icons.tag}}" mode="aspectFit" />
+          </view>
+          <text class="tool-label">{{stressTag ? '换烦恼' : '贴烦恼'}}</text>
+        </view>
+
+        <view class="tool-action {{breathingActive ? 'is-active' : ''}}" bindtap="onToggleBreathing">
+          <view class="tool-circle">
+            <image class="tool-circle-icon" src="{{icons.breath}}" mode="aspectFit" />
+          </view>
+          <text class="tool-label">{{breathingActive ? '停止呼吸' : '呼吸休息'}}</text>
+        </view>
+
+        <button class="share-btn-reset tool-action tool-action-accent" open-type="share">
+          <view class="tool-circle">
+            <image class="tool-circle-icon" src="{{icons.share}}" mode="aspectFit" />
+          </view>
+          <text class="tool-label">{{stressTag ? '甩群帮捏' : '喊友一起'}}</text>
+        </button>
+      </view>
+    </view>
+
+    <!-- Stress Tag Modal Sheet -->
+    <view wx:if="{{tagModalOpen}}" class="modal-backdrop" bindtap="onCloseTagModal">
+      <view class="tag-sheet" catchtap="onStopProp">
+        <view class="sheet-header">
+          <text class="sheet-title">贴一张烦恼标签再捏碎</text>
+          <text class="sheet-close" bindtap="onCloseTagModal">取消</text>
+        </view>
+        <view class="preset-grid">
+          <view
+            wx:for="{{presets}}"
+            wx:key="*this"
+            class="preset-chip {{draftTag === item ? 'is-picked' : ''}}"
+            data-tag="{{item}}"
+            bindtap="onPickPresetTag"
+          >
+            <text class="preset-txt">{{item}}</text>
+          </view>
+        </view>
+        <view class="input-row">
+          <input
+            class="tag-input"
+            maxlength="12"
+            placeholder="或自定义烦恼（最多12字）"
+            value="{{draftTag}}"
+            bindinput="onTagInput"
+            confirm-type="done"
+            bindconfirm="onConfirmTag"
+          />
+          <view class="confirm-btn" bindtap="onConfirmTag">
+            <text class="confirm-btn-txt">贴上去</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
